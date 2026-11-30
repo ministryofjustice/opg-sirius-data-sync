@@ -24,7 +24,7 @@ RUN adduser \
     --uid 65532 \
     data-sync-user
 
-COPY --from=builder /install/lib/python3.14/site-packages/ /usr/lib/python3.14/site-packages/
+COPY --from=builder /install/lib/python3.15/site-packages/ /usr/lib/python3.15/site-packages/
 WORKDIR /app/
 
 RUN apk --update --no-cache add \
