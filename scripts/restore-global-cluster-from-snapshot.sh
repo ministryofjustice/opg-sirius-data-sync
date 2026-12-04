@@ -110,6 +110,13 @@ PRIMARY_INSTANCE_CLASS=$(aws rds describe-db-instances \
     --output text)
 check_look_up_exists "$PRIMARY_INSTANCE_CLASS"
 
+if aws kms describe-key --key-id "alias/aurora-database-encryption-$ENVIRONMENT_NAME" --region eu-west-1; then
+    KMS_ALIAS="alias/aurora-database-encryption-$ENVIRONMENT_NAME"
+else
+    KMS_ALIAS="alias/aws/rds"
+fi
+check_look_up_exists "$KMS_ALIAS"
+
 DR_INSTANCES=$(aws rds describe-db-clusters --region $DR_REGION --db-cluster-identifier $DR_CLUSTER_ARN | jq -r "[.DBClusters[0].DBClusterMembers[].DBInstanceIdentifier]|sort|.[]")
 
 if [ "$DR_INSTANCES" != "" ]
@@ -164,6 +171,7 @@ echo "INFO - PRIMARY_INSTANCE_CLASS=$PRIMARY_INSTANCE_CLASS"
 echo "INFO - DR_INSTANCE_CLASS=$DR_INSTANCE_CLASS"
 echo "INFO - SERVERLESS_MAX_CAPACITY=$SERVERLESS_MAX_CAPACITY"
 echo "INFO - SERVERLESS_MIN_CAPACITY=$SERVERLESS_MIN_CAPACITY"
+echo "INFO - KMS_ALIAS=$KMS_ALIAS"
 
 # Ensure a valid snapshot exists for restore.
 check_snapshot_exists $PRIMARY_REGION $SNAPSHOT_FOR_RESTORE
@@ -256,6 +264,7 @@ aws rds restore-db-cluster-from-snapshot \
     --db-subnet-group-name $PRIMARY_SUBNET_GROUP \
     --deletion-protection \
     --enable-cloudwatch-logs-exports postgresql \
+    --kms-key-id $KMS_ALIAS \
     --serverless-v2-scaling-configuration MinCapacity=$SERVERLESS_MIN_CAPACITY,MaxCapacity=$SERVERLESS_MAX_CAPACITY
 wait_for_db_cluster_available $PRIMARY_REGION $REGIONAL_CLUSTER
 
@@ -332,7 +341,7 @@ aws rds create-db-cluster \
     --engine aurora-postgresql \
     --engine-version $DATABASE_VERSION \
     --global-cluster-identifier $GLOBAL_CLUSTER \
-    --kms-key-id alias/aws/rds \
+    --kms-key-id $KMS_ALIAS \
     --source-region $PRIMARY_REGION \
     --vpc-security-group-ids $DR_SECURITY_GROUP \
     --serverless-v2-scaling-configuration MinCapacity=$SERVERLESS_MIN_CAPACITY,MaxCapacity=$SERVERLESS_MAX_CAPACITY
