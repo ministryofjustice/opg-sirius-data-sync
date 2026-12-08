@@ -29,6 +29,13 @@ if [ -z "$PARAMETER_GROUP" ]; then
         --query=DBClusters[0].DBClusterParameterGroup \
         --output text)
 fi
+
+if aws kms describe-key --key-id "alias/aurora-database-encryption-$ENVIRONMENT_NAME" --region eu-west-1; then
+    KMS_ALIAS="alias/aurora-database-encryption-$ENVIRONMENT_NAME"
+else
+    KMS_ALIAS="alias/aws/rds"
+fi
+
 check_look_up_exists "$PARAMETER_GROUP"
 
 echo "INFO - Restoring $DATABASE_CLUSTER from $LOCAL_SNAPSHOT"
@@ -82,6 +89,7 @@ aws rds restore-db-cluster-from-snapshot \
     --db-cluster-parameter-group-name "$PARAMETER_GROUP" \
     --deletion-protection \
     --enable-cloudwatch-logs-exports postgresql \
+    --kms-key-id $KMS_ALIAS \
     --serverless-v2-scaling-configuration MinCapacity=$SERVERLESS_MIN_CAPACITY,MaxCapacity=$SERVERLESS_MAX_CAPACITY
 wait_for_db_cluster_available "$DATABASE_CLUSTER"
 
