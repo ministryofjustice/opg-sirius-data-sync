@@ -7,7 +7,7 @@ set -o pipefail
 
 check_elastic_snapshot() {
     COMPLETED=1
-    for STATUS in $(curl -s "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot" | jq -r '.snapshots[].state')
+    for STATUS in $(curl -s "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot" | jq -r '.snapshots[].state')
     do
         if [ "$STATUS" != "SUCCESS" ];
         then
@@ -34,17 +34,17 @@ wait_for_snapshot_to_complete() {
 
 
 echo "INFO - Checking if sync-snapshot exists..."
-if curl -fsS -XGET "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
+if curl -fsS -XGET "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
 then
     echo "INFO - Snapshot found. Deleting..."
-    curl -fsS -XDELETE "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty"
+    curl -fsS -XDELETE "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty"
     echo "INFO - Snapshot Deleted"
 else
     echo "INFO - No snapshot found."
 fi
 
 echo "INFO - Creating Snapshot"
-if curl -fsS -XPUT "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
+if curl -fsS -XPUT "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
 then
     echo "INFO - Snapshot Started."
 else

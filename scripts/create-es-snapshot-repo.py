@@ -22,7 +22,7 @@ awsauth = AWS4Auth(
   session_token=credentials.token
 )
 
-url = f"https://{ES_HOST}/_snapshot/{ES_SNAPSHOT_REPO}"
+url = f"{ES_HOST}/_snapshot/{ES_SNAPSHOT_REPO}"
 
 if OPENSEARCH_VERSION == "OpenSearch_2.19":
   payload_readonly = {
