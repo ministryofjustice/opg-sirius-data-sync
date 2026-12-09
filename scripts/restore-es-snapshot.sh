@@ -12,8 +12,8 @@ fi
 
 check_elastic_restore() {
     COMPLETED=1
-    INDEX_NAME=$(curl -s "https://$ES_VPC_ENDPOINT/_cat/aliases/person?format=json" | jq -r '.[].index')
-    for SHARD in $(curl -s "https://$ES_VPC_ENDPOINT/$INDEX_NAME/_recovery?pretty" | jq -r '.'$INDEX_NAME'.shards[].index.files.percent')
+    INDEX_NAME=$(curl -s "$ES_VPC_ENDPOINT/_cat/aliases/person?format=json" | jq -r '.[].index')
+    for SHARD in $(curl -s "$ES_VPC_ENDPOINT/$INDEX_NAME/_recovery?pretty" | jq -r '.'$INDEX_NAME'.shards[].index.files.percent')
     do
         if [ "$SHARD" != "100.0%" ];
         then
@@ -33,7 +33,7 @@ wait_for_elastic_to_restore() {
 }
 
 echo "INFO - Checking if sync-snapshot exists..."
-if curl -fsS -XGET "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
+if curl -fsS -XGET "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot?pretty";
 then
     echo "INFO - Snapshot found. Continuing..."
 else
@@ -42,7 +42,7 @@ else
 fi
 
 echo "INFO - Deleting Existing Indices..."
-if curl -fsS -XDELETE "https://$ES_VPC_ENDPOINT/_all?expand_wildcards=all";
+if curl -fsS -XDELETE "$ES_VPC_ENDPOINT/_all?expand_wildcards=all";
 then
     echo "INFO - Indices deleted."
 else
@@ -54,7 +54,7 @@ echo "INFO - Waiting twenty seconds for indices to be deleted"
 sleep 20
 
 echo "INFO - Restoring Indices from snapshot"
-if curl -fsS -XPOST "https://$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot/_restore";
+if curl -fsS -XPOST "$ES_VPC_ENDPOINT/_snapshot/$ES_SNAPSHOT_REPO/sync-snapshot/_restore";
 then
     echo "INFO - Restoring Elasticsearch Snapshot"
     sleep 10
